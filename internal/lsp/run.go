@@ -1,7 +1,7 @@
 package lsp
 
 import (
-	"github.com/nevalang/neva/pkg/indexer"
+	"github.com/nevalang/neva/pkg/scanner"
 	"github.com/tliron/commonlog"
 	_ "github.com/tliron/commonlog/simple"
 	"github.com/tliron/glsp/server"
@@ -19,9 +19,9 @@ func Run(debug bool) error {
 	commonlog.Configure(loglvl, nil)
 	logger := commonlog.GetLoggerf("%s.server", serverName)
 
-	indexer := indexer.MustNewDefault(logger)
+	workspaceScanner := scanner.MustNewWithDefaults(logger)
 
-	handler := BuildHandler(logger, serverName, indexer)
+	handler := BuildHandler(logger, serverName, workspaceScanner)
 
 	srv := server.NewServer(
 		handler,

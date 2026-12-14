@@ -8,7 +8,7 @@ import (
 	"testing"
 
 	neva "github.com/nevalang/neva/pkg"
-	"github.com/nevalang/neva/pkg/indexer"
+	"github.com/nevalang/neva/pkg/scanner"
 	"github.com/tliron/commonlog"
 	protocol "github.com/tliron/glsp/protocol_3_16"
 )
@@ -25,19 +25,19 @@ func TestIndexAndNotifyProblemsWorkspaceWithoutRootMainPackage(t *testing.T) {
 }
 `)
 
-	idx, err := indexer.NewDefault(commonlog.GetLoggerf("neva-lsp.workspace_indexing_test"))
+	idx, err := scanner.NewWithDefaults(commonlog.GetLoggerf("neva-lsp.workspace_indexing_test"))
 	if err != nil {
-		t.Fatalf("create indexer: %v", err)
+		t.Fatalf("create workspaceScanner: %v", err)
 	}
 
 	srv := &Server{
-		workspacePath:   workspace,
-		logger:          commonlog.GetLoggerf("neva-lsp.workspace_server_test"),
-		indexer:         idx,
-		indexMutex:      &sync.Mutex{},
-		problemsMutex:   &sync.Mutex{},
-		problemFiles:    make(map[string]struct{}),
-		activeFileMutex: &sync.Mutex{},
+		workspacePath:    workspace,
+		logger:           commonlog.GetLoggerf("neva-lsp.workspace_server_test"),
+		workspaceScanner: idx,
+		indexMutex:       &sync.Mutex{},
+		problemsMutex:    &sync.Mutex{},
+		problemFiles:     make(map[string]struct{}),
+		activeFileMutex:  &sync.Mutex{},
 	}
 
 	diagnostics := make([]protocol.PublishDiagnosticsParams, 0)
@@ -89,21 +89,21 @@ func TestIndexAndNotifyProblemsUsesUnsavedOpenDocument(t *testing.T) {
 }
 `)
 
-	idx, err := indexer.NewDefault(commonlog.GetLoggerf("neva-lsp.unsaved_diagnostics_test"))
+	idx, err := scanner.NewWithDefaults(commonlog.GetLoggerf("neva-lsp.unsaved_diagnostics_test"))
 	if err != nil {
-		t.Fatalf("create indexer: %v", err)
+		t.Fatalf("create workspaceScanner: %v", err)
 	}
 
 	srv := &Server{
-		workspacePath:   workspace,
-		logger:          commonlog.GetLoggerf("neva-lsp.unsaved_diagnostics_server_test"),
-		indexer:         idx,
-		indexMutex:      &sync.Mutex{},
-		problemsMutex:   &sync.Mutex{},
-		problemFiles:    make(map[string]struct{}),
-		activeFileMutex: &sync.Mutex{},
-		openDocsMutex:   &sync.Mutex{},
-		openDocs:        make(map[string]string),
+		workspacePath:    workspace,
+		logger:           commonlog.GetLoggerf("neva-lsp.unsaved_diagnostics_server_test"),
+		workspaceScanner: idx,
+		indexMutex:       &sync.Mutex{},
+		problemsMutex:    &sync.Mutex{},
+		problemFiles:     make(map[string]struct{}),
+		activeFileMutex:  &sync.Mutex{},
+		openDocsMutex:    &sync.Mutex{},
+		openDocs:         make(map[string]string),
 	}
 
 	var diagnostics []protocol.PublishDiagnosticsParams

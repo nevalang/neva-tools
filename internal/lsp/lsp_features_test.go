@@ -10,7 +10,7 @@ import (
 
 	src "github.com/nevalang/neva/pkg/ast"
 	"github.com/nevalang/neva/pkg/core"
-	"github.com/nevalang/neva/pkg/indexer"
+	"github.com/nevalang/neva/pkg/scanner"
 	ts "github.com/nevalang/neva/pkg/typesystem"
 	protocol "github.com/tliron/glsp/protocol_3_16"
 )
@@ -640,7 +640,7 @@ func TestCreateDiagnosticsRangeSanitization(t *testing.T) {
 		t.Run(testCase.name, func(t *testing.T) {
 			t.Parallel()
 
-			params := server.createDiagnostics(indexer.Error{
+			params := server.createDiagnostics(scanner.Error{
 				Meta:    testCase.meta,
 				Message: "boom",
 			}, "file:///tmp/main.neva")
@@ -653,6 +653,26 @@ func TestCreateDiagnosticsRangeSanitization(t *testing.T) {
 				t.Fatalf("createDiagnostics() range=%+v, want %+v", gotRange, testCase.want)
 			}
 		})
+	}
+}
+
+// A diagnostic shows the compiler's note and help lines under the headline.
+func TestCreateDiagnosticsIncludesNoteAndHelp(t *testing.T) {
+	t.Parallel()
+
+	server := &Server{}
+	params := server.createDiagnostics(scanner.Error{
+		Message: "outport `println:err` is not connected",
+		Note:    "Neva doesn't allow dropping errors: every `:err` outport must be handled.",
+		Help:    []string{"connect it: `println:err -> ...`", "remove the node"},
+	}, "file:///tmp/main.neva")
+
+	want := "outport `println:err` is not connected\n" +
+		"note: Neva doesn't allow dropping errors: every `:err` outport must be handled.\n" +
+		"help: connect it: `println:err -> ...`\n" +
+		"help: remove the node"
+	if got := params.Diagnostics[0].Message; got != want {
+		t.Fatalf("diagnostic message = %q, want %q", got, want)
 	}
 }
 

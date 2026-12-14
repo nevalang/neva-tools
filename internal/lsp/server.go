@@ -4,6 +4,7 @@ import (
 	"context"
 	"math"
 	"path/filepath"
+	"strings"
 	"sync"
 	"time"
 
@@ -13,7 +14,7 @@ import (
 
 	src "github.com/nevalang/neva/pkg/ast"
 	"github.com/nevalang/neva/pkg/core"
-	"github.com/nevalang/neva/pkg/indexer"
+	"github.com/nevalang/neva/pkg/scanner"
 )
 
 //nolint:govet // fieldalignment: preserve layout for readability.
@@ -21,9 +22,9 @@ type Server struct {
 	workspacePath string
 	name, version string
 
-	handler *Handler
-	logger  commonlog.Logger
-	indexer indexer.Indexer
+	handler          *Handler
+	logger           commonlog.Logger
+	workspaceScanner scanner.WorkspaceScanner
 
 	indexMutex    *sync.Mutex
 	indexingMutex sync.Mutex
@@ -73,7 +74,7 @@ func (s *Server) indexAndNotifyProblems(notify glsp.NotifyFunc) error {
 	}
 	defer cleanup()
 
-	build, found, compilerErr := s.indexer.FullScan(
+	build, found, compilerErr := s.workspaceScanner.FullScan(
 		context.Background(),
 		workspacePath,
 	)
@@ -121,10 +122,10 @@ func (s *Server) indexAndNotifyProblems(notify glsp.NotifyFunc) error {
 }
 
 func (s *Server) createDiagnostics(
-	indexerErr indexer.Error,
+	scanErr scanner.Error,
 	uri string,
 ) protocol.PublishDiagnosticsParams {
-	startStopRange := diagnosticRange(indexerErr.Meta)
+	startStopRange := diagnosticRange(scanErr.Meta)
 
 	return protocol.PublishDiagnosticsParams{
 		URI: uri,
@@ -133,11 +134,27 @@ func (s *Server) createDiagnostics(
 				Range:    startStopRange,
 				Severity: ptr(protocol.DiagnosticSeverityError),
 				Source:   ptr("compiler"),
-				Message:  indexerErr.Message, // we don't use Error() because it will duplicate location
+				Message:  diagnosticMessage(scanErr), // location is carried by Range
 				Data:     time.Now(),
 			},
 		},
 	}
+}
+
+// diagnosticMessage renders the headline followed by the note and help lines,
+// in the same form as the CLI but without the location, which Range carries.
+func diagnosticMessage(scanErr scanner.Error) string {
+	var builder strings.Builder
+	builder.WriteString(scanErr.Message)
+	if scanErr.Note != "" {
+		builder.WriteString("\nnote: ")
+		builder.WriteString(scanErr.Note)
+	}
+	for _, help := range scanErr.Help {
+		builder.WriteString("\nhelp: ")
+		builder.WriteString(help)
+	}
+	return builder.String()
 }
 
 func diagnosticRange(meta *core.Meta) protocol.Range {
