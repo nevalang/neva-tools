@@ -12,7 +12,7 @@ import (
 
 	neva "github.com/nevalang/neva/pkg"
 	src "github.com/nevalang/neva/pkg/ast"
-	"github.com/nevalang/neva/pkg/indexer"
+	"github.com/nevalang/neva/pkg/scanner"
 	"github.com/tliron/commonlog"
 	protocol "github.com/tliron/glsp/protocol_3_16"
 
@@ -22,9 +22,9 @@ import (
 func TestInitializeAdvertisesCodeLensResolveProvider(t *testing.T) {
 	t.Parallel()
 
-	idx, err := indexer.NewDefault(commonlog.GetLoggerf("neva-lsp.init_capabilities_test"))
+	idx, err := scanner.NewWithDefaults(commonlog.GetLoggerf("neva-lsp.init_capabilities_test"))
 	if err != nil {
-		t.Fatalf("create indexer: %v", err)
+		t.Fatalf("create workspaceScanner: %v", err)
 	}
 
 	h := BuildHandler(commonlog.GetLoggerf("neva-lsp.init_capabilities_test"), "neva", idx)
@@ -988,21 +988,21 @@ func buildIndexedServerWithSingleMainFile(t *testing.T, mainFile string) (*Serve
 	writeNavigationTestFile(t, filepath.Join(workspace, "neva.yml"), fmt.Sprintf("neva: %s\n", neva.Version))
 	writeNavigationTestFile(t, filepath.Join(workspace, "main.neva"), mainFile)
 
-	idx, err := indexer.NewDefault(commonlog.GetLoggerf("neva-lsp.navigation_test"))
+	idx, err := scanner.NewWithDefaults(commonlog.GetLoggerf("neva-lsp.navigation_test"))
 	if err != nil {
-		t.Fatalf("create indexer: %v", err)
+		t.Fatalf("create workspaceScanner: %v", err)
 	}
 
 	server := &Server{
-		workspacePath:   workspace,
-		logger:          commonlog.GetLoggerf("neva-lsp.navigation_server_test"),
-		indexer:         idx,
-		indexMutex:      &sync.Mutex{},
-		problemsMutex:   &sync.Mutex{},
-		problemFiles:    make(map[string]struct{}),
-		activeFileMutex: &sync.Mutex{},
-		openDocsMutex:   &sync.Mutex{},
-		openDocs:        make(map[string]string),
+		workspacePath:    workspace,
+		logger:           commonlog.GetLoggerf("neva-lsp.navigation_server_test"),
+		workspaceScanner: idx,
+		indexMutex:       &sync.Mutex{},
+		problemsMutex:    &sync.Mutex{},
+		problemFiles:     make(map[string]struct{}),
+		activeFileMutex:  &sync.Mutex{},
+		openDocsMutex:    &sync.Mutex{},
+		openDocs:         make(map[string]string),
 	}
 
 	build, found, compilerErr := idx.FullScan(context.Background(), workspace)

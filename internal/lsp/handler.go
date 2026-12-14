@@ -6,7 +6,7 @@ import (
 	"sync"
 
 	"github.com/nevalang/neva/pkg"
-	"github.com/nevalang/neva/pkg/indexer"
+	"github.com/nevalang/neva/pkg/scanner"
 	"github.com/tliron/commonlog"
 	"github.com/tliron/glsp"
 	protocol "github.com/tliron/glsp/protocol_3_16"
@@ -77,25 +77,25 @@ func (h Handler) Handle(glspCtx *glsp.Context) (response any, validMethod bool, 
 }
 
 //nolint:funlen
-func BuildHandler(logger commonlog.Logger, serverName string, indexer indexer.Indexer) *Handler {
+func BuildHandler(logger commonlog.Logger, serverName string, workspaceScanner scanner.WorkspaceScanner) *Handler {
 	h := &Handler{
 		Handler: &protocol.Handler{},
 	}
 
 	s := Server{
-		handler:         h,
-		logger:          logger,
-		name:            serverName,
-		version:         pkg.Version,
-		indexer:         indexer,
-		indexMutex:      &sync.Mutex{},
-		index:           nil,
-		problemsMutex:   &sync.Mutex{},
-		problemFiles:    make(map[string]struct{}),
-		activeFile:      "",
-		activeFileMutex: &sync.Mutex{},
-		openDocsMutex:   &sync.Mutex{},
-		openDocs:        make(map[string]string),
+		handler:          h,
+		logger:           logger,
+		name:             serverName,
+		version:          pkg.Version,
+		workspaceScanner: workspaceScanner,
+		indexMutex:       &sync.Mutex{},
+		index:            nil,
+		problemsMutex:    &sync.Mutex{},
+		problemFiles:     make(map[string]struct{}),
+		activeFile:       "",
+		activeFileMutex:  &sync.Mutex{},
+		openDocsMutex:    &sync.Mutex{},
+		openDocs:         make(map[string]string),
 	}
 
 	h.GetProgramView = s.GetProgramView

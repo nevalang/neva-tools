@@ -16,7 +16,7 @@ import (
 
 	"github.com/nevalang/neva-tools/internal/viewservice"
 	"github.com/nevalang/neva/pkg/ast"
-	"github.com/nevalang/neva/pkg/indexer"
+	"github.com/nevalang/neva/pkg/scanner"
 	"github.com/nevalang/neva/pkg/view"
 	"github.com/tliron/commonlog"
 	"gopkg.in/yaml.v3"
@@ -32,9 +32,9 @@ type viewConfig struct {
 
 // Run scans a workspace once and hosts the common visual-editor UI and API.
 func runView(logger commonlog.Logger, config viewConfig) error {
-	idx, err := indexer.NewDefault(logger)
+	idx, err := scanner.NewWithDefaults(logger)
 	if err != nil {
-		return fmt.Errorf("create indexer: %w", err)
+		return fmt.Errorf("create workspaceScanner: %w", err)
 	}
 	build, found, scanErr := idx.FullScan(context.Background(), config.WorkspacePath)
 	if scanErr != nil {
